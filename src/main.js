@@ -120,6 +120,17 @@ app.whenReady().then(() => {
     console.error("Couldn't create the recording path:", e);
   }
 
+  // Initialize meetings.json file if it doesn't exist
+  try {
+    if (!fs.existsSync(meetingsFilePath)) {
+      const initialData = { upcomingMeetings: [], pastMeetings: [] };
+      fs.writeFileSync(meetingsFilePath, JSON.stringify(initialData, null, 2));
+      console.log('Created initial meetings.json file');
+    }
+  } catch (e) {
+    console.error("Couldn't create meetings.json file:", e);
+  }
+
   // Initialize the Recall.ai SDK
   initSDK();
 
@@ -236,7 +247,12 @@ const fileOperationManager = {
 
       return data;
     } catch (error) {
-      console.error('Error reading meetings data:', error);
+      // Only log as warning if file doesn't exist (ENOENT), error otherwise
+      if (error.code === 'ENOENT') {
+        console.warn('Meetings data file not found, returning empty structure');
+      } else {
+        console.error('Error reading meetings data:', error);
+      }
       // If file doesn't exist or is invalid, return empty structure
       return { upcomingMeetings: [], pastMeetings: [] };
     }
